@@ -93,17 +93,19 @@ def selftest():
     except Exception as e:  # noqa: BLE001
         results.append({"test": "yt-dlp + deno", "ok": False, "detail": str(e)})
 
-    # 6. keyring (Windows Credential Manager) tulis-baca-hapus
+    # 6. penyimpanan API key: keyring sistem, fallback file lokal 0600 (Linux).
+    # Di Windows aslinya ini Windows Credential Manager; di Linux headless
+    # keyring sering tidak ada backend-nya, jadi fallback-lah yang diuji.
     try:
-        import keyring
+        import keys
 
-        keyring.set_password("Klipku-selftest", "probe", "ok")
-        val = keyring.get_password("Klipku-selftest", "probe")
-        keyring.delete_password("Klipku-selftest", "probe")
-        results.append({"test": "keyring (Credential Manager)", "ok": val == "ok",
-                        "detail": type(keyring.get_keyring()).__name__})
+        keys.set_("selftest-probe", "ok")
+        val = keys.get("selftest-probe")
+        keys.set_("selftest-probe", "")
+        results.append({"test": "penyimpanan API key (keyring / fallback)", "ok": val == "ok",
+                        "detail": "keyring+fallback file" if val == "ok" else f"got={val!r}"})
     except Exception as e:  # noqa: BLE001
-        results.append({"test": "keyring (Credential Manager)", "ok": False, "detail": str(e)})
+        results.append({"test": "penyimpanan API key (keyring / fallback)", "ok": False, "detail": str(e)})
 
     return {"ok": all(r["ok"] for r in results), "output": str(out_mp4), "results": results}
 

@@ -40,8 +40,11 @@ ffmpeg -hide_banner -filters > "$DL/filters.txt" 2>&1 || true
 if command -v ffmpeg >/dev/null 2>&1 && grep -q " ass " "$DL/filters.txt" \
    && grep -q " vstack " "$DL/filters.txt"; then
   echo "pakai ffmpeg sistem: $(command -v ffmpeg)"
-  ln -sf "$(command -v ffmpeg)" "$ENGINE/bin/ffmpeg"
-  ln -sf "$(command -v ffprobe)" "$ENGINE/bin/ffprobe"
+  # cp -L (bukan symlink): supaya AppImage berisi biner asli, bukan
+  # symlink ke /usr/bin yang bisa tidak ada di mesin lain.
+  cp -L "$(command -v ffmpeg)" "$ENGINE/bin/ffmpeg"
+  cp -L "$(command -v ffprobe)" "$ENGINE/bin/ffprobe"
+  chmod +x "$ENGINE/bin/ffmpeg" "$ENGINE/bin/ffprobe"
 else
   echo "ffmpeg sistem tidak cocok, unduh static build johnvansickle.com"
   dl "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" "$DL/ffmpeg-static.tar.xz"
