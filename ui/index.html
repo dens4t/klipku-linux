@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src http://127.0.0.1:*; img-src 'self' data: http://127.0.0.1:*; media-src http://127.0.0.1:*; font-src 'self' http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Klipku</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ambient-bg" aria-hidden="true">
+  <span class="orb orb-1"></span>
+  <span class="orb orb-2"></span>
+  <span class="orb orb-3"></span>
+  <span class="grain"></span>
+</div>
+
+<nav class="side" aria-label="Menu utama">
+  <div class="brand">
+    <img src="assets/logo-mark.svg" alt="" width="34" height="34">
+    <span>Klipku</span>
+  </div>
+  <button class="nav on" data-view="create">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat klip
+  </button>
+  <button class="nav" data-view="history">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/></svg>History
+  </button>
+  <button class="nav" data-view="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Pengaturan
+  </button>
+  <button class="active-job hidden" id="active-job" type="button">
+    <span class="aj-top"><span class="aj-label">Sedang diproses</span><b id="aj-pct">0%</b></span>
+    <span class="aj-title" id="aj-title"></span>
+    <span class="meter"><span id="aj-bar"></span></span>
+  </button>
+  <div class="side-foot">
+    <button class="update-btn hidden" id="side-update" type="button" title="Update Klipku ke versi terbaru">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+      <span id="side-update-lbl">Update tersedia</span>
+    </button>
+    <button class="support-btn" id="open-support" type="button" title="Dukung kreator via YouTube atau Saweria">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7-4.4-9-8.6C1.4 8.5 3.6 5 7.2 5c2 0 3.6 1 4.8 2.6C13.2 6 14.8 5 16.8 5c3.6 0 5.8 3.5 4.2 6.9-2 4.2-9 8.6-9 8.6Z"/></svg>
+      <span>Dukung Kreator</span>
+    </button>
+    <div class="ver" id="ver"></div>
+  </div>
+</nav>
+
+<main>
+  <!-- S01 + S02: Buat klip -->
+  <section id="view-create" class="view on" aria-labelledby="create-h">
+    <h1 id="create-h">Buat klip</h1>
+
+    <div class="block">
+      <h2><span class="num">1</span>Video sumber</h2>
+      <div id="drop" class="source">
+        <input id="url" type="url" placeholder="Tempel link YouTube, TikTok, atau Instagram" autocomplete="off" aria-label="Link video">
+        <div class="source-alt" id="source-alt">
+          <span>atau tarik file video ke sini</span>
+          <button id="pick" class="ghost sm" type="button">Pilih file</button>
+        </div>
+        <div class="file-chip hidden" id="file-chip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/></svg>
+          <span id="file-name"></span>
+          <button id="clear-file" class="ghost sm" type="button">Ganti</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">2</span>Format</h2>
+      <div class="formats" id="format" role="radiogroup" aria-label="Format klip">
+        <button role="radio" data-v="face916" class="on" aria-checked="true">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="fr" x="20" y="4" width="24" height="56" rx="4"/><circle class="hl" cx="32" cy="24" r="7"/><path class="hl" d="M22 44c3-7 17-7 20 0"/></svg>
+          <b>Face 9:16</b><small>Ikut wajah. 2 orang dibagi atas-bawah.</small>
+        </button>
+        <button role="radio" data-v="gaming916" aria-checked="false">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="fr" x="20" y="4" width="24" height="56" rx="4"/><line class="ln" x1="20" y1="26" x2="44" y2="26"/><circle class="hl" cx="32" cy="15" r="5"/><path class="hl" d="M25 46h14M32 39v14"/></svg>
+          <b>Gaming</b><small>Facecam di atas, gameplay di bawah.</small>
+        </button>
+        <button role="radio" data-v="blurbg916" aria-checked="false">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="fr soft" x="20" y="4" width="24" height="56" rx="4"/><rect class="hl" x="14" y="24" width="36" height="16" rx="2"/></svg>
+          <b>Blur BG</b><small>Video utuh, latar blur.</small>
+        </button>
+        <button role="radio" data-v="square" aria-checked="false">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="fr" x="12" y="12" width="40" height="40" rx="4"/><circle class="hl" cx="32" cy="28" r="6"/></svg>
+          <b>Square</b><small>Kotak 1:1.</small>
+        </button>
+        <button role="radio" data-v="landscape" aria-checked="false">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="fr" x="4" y="18" width="56" height="28" rx="4"/><path class="hl" d="M28 27v10l8-5z"/></svg>
+          <b>Landscape</b><small>Tetap 16:9.</small>
+        </button>
+      </div>
+      <div id="split-box" class="inline-opt hidden">
+        <label for="split">Tinggi bagian facecam</label>
+        <input id="split" type="range" min="25" max="60" step="5" value="40">
+        <b id="split-val">40%</b>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">3</span>Caption</h2>
+      <div class="presets compact" id="create-presets" role="radiogroup" aria-label="Gaya caption"></div>
+      <div class="row gap-l">
+        <label class="switch"><input id="subs" type="checkbox" checked><span class="sw"></span>Subtitle di video</label>
+        <label class="switch"><input id="title-ov" type="checkbox"><span class="sw"></span>Judul hook di 3 detik awal</label>
+        <label class="switch" title="Taruh 5 detik momen viral/Most Replayed di awal klip, lalu lanjut ke cerita sebelum momen itu terjadi"><input id="hook-clip" type="checkbox"><span class="sw"></span>Hook 5 detik di depan</label>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">4</span>Fokus momen AI <span class="hint" style="font-weight:400">(opsional)</span></h2>
+      <div class="prompt-box">
+        <input id="prompt" type="text" maxlength="300" placeholder="Contoh: kumpulan dia ngomong bahasa Indonesia, momen marah, atau tips penting" autocomplete="off" aria-label="Fokus momen AI">
+        <div class="row between mt-s wrap">
+          <label class="switch" title="AI kumpulkan semua potongan singkat yang cocok sepanjang video lalu gabungkan jadi 1 klip kompilasi utuh"><input id="compile-mode" type="checkbox"><span class="sw"></span>Gabung jadi 1 klip (Kompilasi)</label>
+          <span class="hint" id="compile-hint">Kosongkan untuk cari momen viral otomatis seperti biasa.</span>
+        </div>
+      </div>
+    </div>
+
+    <details class="block more">
+      <summary><span id="more-sum">Durasi 30–60 dtk · 5 klip · 1080p</span><span class="hint">Ubah</span></summary>
+      <div class="grid3">
+        <div>
+          <span class="lbl" id="dur-lbl">Durasi klip</span>
+          <div class="seg" id="duration" role="radiogroup" aria-labelledby="dur-lbl">
+            <button data-v="30">30 dtk</button>
+            <button data-v="60">60 dtk</button>
+            <button data-v="30-60" class="on">30–60 dtk</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl" for="count">Jumlah klip</label>
+          <input id="count" type="number" min="1" max="10" value="5">
+        </div>
+        <div>
+          <label class="lbl" for="res">Resolusi</label>
+          <select id="res">
+            <option value="720p">720p</option>
+            <option value="1080p" selected>1080p</option>
+            <option value="2k">2K</option>
+            <option value="4k">4K</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <div class="actionbar">
+      <div class="ready" id="ready"></div>
+      <button id="run" class="primary">Buat klip</button>
+    </div>
+  </section>
+
+  <!-- S03 + S04: progres + galeri -->
+  <section id="view-session" class="view">
+    <button class="back" id="back">← History</button>
+    <div class="row between head">
+      <div class="min0">
+        <h1 id="s-title" class="clamp1">Sesi</h1>
+        <p class="hint" id="s-meta"></p>
+      </div>
+      <div class="row">
+        <button class="ghost" id="s-folder">Buka folder hasil</button>
+        <button class="ghost" id="s-render">Render ulang semua</button>
+      </div>
+    </div>
+
+    <div class="progress" id="progress">
+      <div class="p-main">
+        <div class="p-pct tnum" id="p-pct">0%</div>
+        <div class="p-text">
+          <div class="p-stage" id="p-stage">Menunggu antrian</div>
+          <div class="hint" id="p-detail"></div>
+        </div>
+        <div class="p-side">
+          <span class="hint tnum" id="p-time"></span>
+          <button class="danger sm" id="s-cancel">Batalkan</button>
+          <button class="primary sm hidden" id="s-retry">Coba lagi</button>
+        </div>
+      </div>
+      <div class="meter big"><span id="bar-fill"></span></div>
+      <ol class="steps" id="steps">
+        <li data-s="fetch">Ambil video</li>
+        <li data-s="transcribe">Transkrip</li>
+        <li data-s="detect">Cari momen</li>
+        <li data-s="render">Render</li>
+      </ol>
+      <p class="err hidden" id="s-error"></p>
+      <details class="log"><summary class="hint">Log teknis</summary><pre id="s-log"></pre></details>
+    </div>
+
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <!-- S05 + S06 + S09: Caption Editor -->
+  <section id="view-editor" class="view">
+    <button class="back" id="ed-back">← Galeri</button>
+    <div class="row between head">
+      <h1 id="ed-head">Edit klip</h1>
+      <div class="row">
+        <button class="ghost" id="ed-save">Simpan</button>
+        <button class="primary" id="ed-render">Simpan &amp; render</button>
+      </div>
+    </div>
+    <div class="editor">
+      <div class="ed-left">
+        <div class="stage" id="ed-stage">
+          <video id="ed-video" preload="auto" playsinline></video>
+          <canvas id="ed-gaming-preview" class="gaming-prev hidden" aria-hidden="true"></canvas>
+          <div class="ov-title hidden" id="ed-ov-title"></div>
+          <div class="ov-cap" id="ed-ov-cap"></div>
+        </div>
+        <div class="ed-ctrl">
+          <button class="ghost sm" id="ed-play">Putar</button>
+          <input type="range" id="ed-seek" min="0" max="100" step="0.01" value="0" aria-label="Posisi">
+          <span class="hint tnum" id="ed-time">0:00</span>
+        </div>
+        <p class="hint" id="ed-stage-hint">Preview memakai video sumber dengan crop tengah. Posisi wajah dan layout 2 orang terlihat di hasil render.</p>
+      </div>
+      <div class="ed-right">
+        <div class="panel">
+          <h2>Tampilan klip</h2>
+          <div class="seg wrap" id="ed-format" role="radiogroup" aria-label="Format">
+            <button data-v="face916">Face 9:16</button>
+            <button data-v="gaming916">Gaming</button>
+            <button data-v="blurbg916">Blur BG</button>
+            <button data-v="square">Square</button>
+            <button data-v="landscape">Landscape</button>
+          </div>
+          <div class="row gap-l mt">
+            <label class="switch"><input type="checkbox" id="ed-face"><span class="sw"></span>Ikuti wajah</label>
+            <label class="switch"><input type="checkbox" id="ed-subs"><span class="sw"></span>Subtitle</label>
+            <label class="switch" title="5 detik momen viral/Most Replayed di awal, lalu lanjut ke momen sebelum kejadian itu"><input type="checkbox" id="ed-hook-clip"><span class="sw"></span>Hook 5 dtk di depan</label>
+          </div>
+          <div class="inline-opt col hidden" id="ed-peak-box">
+            <div class="row between" style="width:100%">
+              <label for="ed-peak">Mulai momen hook 5 dtk</label>
+              <b class="tnum" id="ed-peak-val">0:00</b>
+            </div>
+            <input id="ed-peak" type="range" min="0" max="60" step="0.5" style="max-width:100%">
+            <span class="hint" id="ed-peak-info"></span>
+          </div>
+          <div class="inline-opt hidden" id="ed-split-box">
+            <label for="ed-split">Tinggi facecam</label>
+            <input id="ed-split" type="range" min="25" max="60" step="5">
+            <b id="ed-split-val"></b>
+          </div>
+          <div class="gmode-row hidden" id="ed-gmode-box">
+            <span class="lbl">Mode Gaming</span>
+            <div class="seg" id="ed-gmode" role="radiogroup" aria-label="Mode Gaming">
+              <button type="button" data-v="auto" class="on">Otomatis (Face Track)</button>
+              <button type="button" data-v="manual">Crop Manual</button>
+            </div>
+          </div>
+          <div class="crop-wrap hidden" id="ed-crop-box">
+            <div class="row between crop-legend">
+              <div class="row">
+                <span class="leg"><i class="dot fc"></i>Facecam (Atas)</span>
+                <span class="leg"><i class="dot gp"></i>Gameplay (Bawah)</span>
+              </div>
+              <span class="hint">Geser kotak atau tarik sudutnya</span>
+            </div>
+            <div class="crop-board" id="gc-board">
+              <canvas id="gc-canvas"></canvas>
+              <div class="crop-box gp" id="gc-box-gp" data-box="gameplay" tabindex="0" aria-label="Area crop gameplay">
+                <span class="cb-tag">Gameplay</span>
+                <span class="cb-h nw" data-h="nw"></span>
+                <span class="cb-h ne" data-h="ne"></span>
+                <span class="cb-h sw" data-h="sw"></span>
+                <span class="cb-h se" data-h="se"></span>
+              </div>
+              <div class="crop-box fc" id="gc-box-fc" data-box="facecam" tabindex="0" aria-label="Area crop facecam">
+                <span class="cb-tag">Facecam</span>
+                <span class="cb-h nw" data-h="nw"></span>
+                <span class="cb-h ne" data-h="ne"></span>
+                <span class="cb-h sw" data-h="sw"></span>
+                <span class="cb-h se" data-h="se"></span>
+              </div>
+            </div>
+            <div class="row between mt">
+              <div class="row crop-corners">
+                <span class="hint">Facecam cepat:</span>
+                <button type="button" class="ghost xs" data-fc-corner="tl">Kiri Atas</button>
+                <button type="button" class="ghost xs" data-fc-corner="tr">Kanan Atas</button>
+                <button type="button" class="ghost xs" data-fc-corner="bl">Kiri Bawah</button>
+                <button type="button" class="ghost xs" data-fc-corner="br">Kanan Bawah</button>
+                <button type="button" class="ghost xs" id="gc-reset">Reset</button>
+              </div>
+              <button type="button" class="ghost sm" id="gc-apply-all">Terapkan ke semua klip sesi</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel" id="ed-dur-panel">
+          <div class="row between">
+            <h2>Durasi &amp; potongan klip</h2>
+            <span class="dur-pill tnum" id="ed-dur-badge">0 dtk</span>
+          </div>
+          <div id="ed-trim-box">
+            <div class="trim-row">
+              <span class="trim-lbl">Awal</span>
+              <div class="trim-btns">
+                <button type="button" class="ghost xs" data-trim="start" data-delta="-10">−10s</button>
+                <button type="button" class="ghost xs" data-trim="start" data-delta="-5">−5s</button>
+                <button type="button" class="ghost xs" data-trim="start" data-delta="-2">−2s</button>
+                <b class="trim-val tnum" id="ed-start-val">0:00</b>
+                <button type="button" class="ghost xs" data-trim="start" data-delta="2">+2s</button>
+                <button type="button" class="ghost xs" data-trim="start" data-delta="5">+5s</button>
+                <button type="button" class="ghost xs" data-trim="start" data-delta="10">+10s</button>
+                <button type="button" class="ghost xs" id="ed-set-start" title="Gunakan posisi video saat ini sebagai awal klip">Dari video</button>
+              </div>
+            </div>
+            <div class="trim-row">
+              <span class="trim-lbl">Akhir</span>
+              <div class="trim-btns">
+                <button type="button" class="ghost xs" data-trim="end" data-delta="-10">−10s</button>
+                <button type="button" class="ghost xs" data-trim="end" data-delta="-5">−5s</button>
+                <button type="button" class="ghost xs" data-trim="end" data-delta="-2">−2s</button>
+                <b class="trim-val tnum" id="ed-end-val">0:00</b>
+                <button type="button" class="ghost xs" data-trim="end" data-delta="2">+2s</button>
+                <button type="button" class="ghost xs" data-trim="end" data-delta="5">+5s</button>
+                <button type="button" class="ghost xs" data-trim="end" data-delta="10">+10s</button>
+                <button type="button" class="ghost xs" id="ed-set-end" title="Gunakan posisi video saat ini sebagai akhir klip">Dari video</button>
+              </div>
+            </div>
+            <p class="hint" id="ed-trim-hint">Perpanjang atau pangkas klip untuk semua format. Subtitle &amp; preview otomatis ikut menyesuaikan.</p>
+          </div>
+          <div id="ed-segs-box" class="hidden">
+            <div class="seg-list" id="ed-segs-list"></div>
+            <div class="row between mt-s wrap">
+              <span class="hint">Klik ▶ untuk lompat, atau atur awal/akhir tiap potongan.</span>
+              <button type="button" class="ghost sm" id="ed-seg-add">+ Tambah 5 dtk di posisi video</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Judul hook</h2>
+          <input id="ed-title" maxlength="100" aria-label="Judul hook">
+          <div class="row between mt">
+            <label class="switch"><input type="checkbox" id="ed-title-ov"><span class="sw"></span>Tampilkan di 3 detik awal</label>
+            <button class="ghost sm" id="ed-regen">Buat 3 pilihan dengan AI</button>
+          </div>
+          <div id="ed-titles" class="titles"></div>
+        </div>
+        <div class="panel">
+          <h2>Gaya caption</h2>
+          <div class="presets" id="ed-presets" role="radiogroup" aria-label="Gaya caption"></div>
+          <details id="ed-custom">
+            <summary>Buat preset sendiri dari gaya ini</summary>
+            <div class="grid2 tight">
+              <div><label class="lbl" for="cs-font">Font</label><select id="cs-font"></select></div>
+              <div><label class="lbl" for="cs-size">Ukuran</label><input type="number" id="cs-size" min="20" max="200"></div>
+              <div><label class="lbl" for="cs-color">Warna teks</label><input type="color" id="cs-color"></div>
+              <div><label class="lbl" for="cs-hi">Warna kata aktif</label><input type="color" id="cs-hi"></div>
+              <div><label class="lbl" for="cs-outline">Warna garis / kotak</label><input type="color" id="cs-outline"></div>
+              <div><label class="lbl" for="cs-opx">Tebal garis</label><input type="number" id="cs-opx" min="0" max="40"></div>
+              <div><label class="lbl" for="cs-wpl">Kata per baris</label><input type="number" id="cs-wpl" min="1" max="8"></div>
+              <div><label class="lbl" for="cs-pos">Posisi vertikal (%)</label><input type="number" id="cs-pos" min="5" max="95"></div>
+              <label class="switch"><input type="checkbox" id="cs-upper"><span class="sw"></span>Huruf besar</label>
+              <label class="switch"><input type="checkbox" id="cs-box"><span class="sw"></span>Kotak di belakang teks</label>
+            </div>
+            <div class="row mt">
+              <input id="cs-name" placeholder="Nama preset" maxlength="40" class="grow" aria-label="Nama preset">
+              <button class="ghost sm" id="cs-save">Simpan preset</button>
+            </div>
+          </details>
+        </div>
+        <div class="panel">
+          <div class="row between">
+            <h2>Teks caption</h2>
+            <button class="ghost sm" id="ed-reset">Kembalikan semua</button>
+          </div>
+          <p class="hint">Klik kata untuk lompat ke posisinya. Ubah kalau transkrip salah, kosongkan untuk menghapus.</p>
+          <div class="words" id="ed-words"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S11: History -->
+  <section id="view-history" class="view">
+    <h1>History</h1>
+    <div id="history-list" class="list"></div>
+  </section>
+
+  <!-- S12 + S13: Pengaturan -->
+  <section id="view-settings" class="view">
+    <h1>Pengaturan</h1>
+    <div class="panel">
+      <h2>AI pemilih momen</h2>
+      <div class="grid2">
+        <div>
+          <label class="lbl" for="provider">Provider</label>
+          <select id="provider"></select>
+        </div>
+        <div>
+          <label class="lbl" for="model">Model</label>
+          <input id="model" list="models">
+          <datalist id="models"></datalist>
+        </div>
+      </div>
+      <h3>API key</h3>
+      <p class="hint">Disimpan aman di keyring sistem (kalau ada), kalau tidak di file lokal mode 0600. Key Groq juga dipakai untuk transkrip online.</p>
+      <div id="keys"></div>
+    </div>
+    <div class="panel">
+      <h2>Transkrip</h2>
+      <div class="grid2">
+        <div>
+          <label class="lbl" for="tr-mode">Mode</label>
+          <select id="tr-mode">
+            <option value="online">Online (Groq, cepat, butuh internet + key)</option>
+            <option value="offline">Offline (di laptop ini, tanpa key)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl" for="tr-model">Model offline</label>
+          <select id="tr-model"></select>
+        </div>
+      </div>
+      <div id="tr-models" class="models"></div>
+      <p class="hint">Model offline diunduh sekali. Large v3 Turbo lebih akurat untuk bahasa Indonesia, tapi lebih lambat di CPU.</p>
+    </div>
+    <div class="panel">
+      <h2>Watermark</h2>
+      <div class="grid2">
+        <div>
+          <label class="lbl" for="wm-mode">Jenis</label>
+          <select id="wm-mode">
+            <option value="off">Tidak ada</option>
+            <option value="image">Logo (gambar)</option>
+            <option value="text">Teks</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl" for="wm-pos">Posisi</label>
+          <select id="wm-pos">
+            <option value="tl">Kiri atas</option>
+            <option value="tr">Kanan atas</option>
+            <option value="bl">Kiri bawah</option>
+            <option value="br">Kanan bawah</option>
+          </select>
+        </div>
+        <div class="wm-text">
+          <label class="lbl" for="wm-text">Teks</label>
+          <input id="wm-text" maxlength="60" placeholder="@akunkamu">
+        </div>
+        <div class="wm-img">
+          <span class="lbl">Logo</span>
+          <div class="row"><img id="wm-preview" class="wm-prev hidden" alt="Logo watermark"><button class="ghost sm" id="wm-pick">Pilih gambar</button></div>
+        </div>
+        <div>
+          <label class="lbl" for="wm-op">Opasitas <b id="wm-op-val"></b></label>
+          <input id="wm-op" type="range" min="10" max="100" step="5">
+        </div>
+        <div class="wm-img">
+          <label class="lbl" for="wm-size">Lebar logo <b id="wm-size-val"></b></label>
+          <input id="wm-size" type="range" min="5" max="50" step="1">
+        </div>
+      </div>
+      <div class="row mt"><button class="ghost" id="wm-save">Simpan watermark</button><span class="hint">Berlaku untuk render berikutnya.</span></div>
+    </div>
+    <div class="panel">
+      <h2>Folder hasil</h2>
+      <div class="row"><code id="outdir"></code><button class="ghost sm" id="pick-out">Ganti folder</button></div>
+    </div>
+    <div class="panel" id="panel-engine">
+      <h2>Mesin aplikasi</h2>
+      <div class="row between">
+        <div class="min0">
+          <b>Versi Klipku</b> <span id="app-ver-status" class="hint">Memuat versi…</span>
+          <p class="hint">Unduh &amp; pasang pembaruan Klipku langsung dari dalam aplikasi (terverifikasi SHA256).</p>
+        </div>
+        <div class="row">
+          <button class="primary sm hidden" id="app-download-update" type="button">Update sekarang</button>
+          <button class="primary sm hidden" id="app-install-update" type="button">Pasang &amp; restart</button>
+          <button class="ghost sm" id="app-check-update" type="button">Cek versi terbaru</button>
+        </div>
+      </div>
+      <div class="up-box hidden" id="app-up-box">
+        <div class="row between">
+          <span class="hint" id="app-up-text">Mengunduh pembaruan…</span>
+          <div class="row">
+            <b class="tnum" id="app-up-pct">0%</b>
+            <button class="ghost xs hidden" id="app-up-cancel" type="button">Batal</button>
+          </div>
+        </div>
+        <span class="meter big"><span id="app-up-bar"></span></span>
+      </div>
+      <div class="row between sep">
+        <div><b>yt-dlp</b> <span id="yt-ver" class="hint">Mengecek versi…</span><p class="hint">Kalau download YouTube mulai gagal, update dulu lalu buka ulang app.</p></div>
+        <button class="ghost sm" id="yt-update">Update yt-dlp</button>
+      </div>
+      <div class="row between sep">
+        <div><b>Tes mesin</b><p class="hint">Cek ffmpeg, deteksi wajah, yt-dlp, dan penyimpanan key di laptop ini.</p></div>
+        <button class="ghost sm" id="selftest">Jalankan tes</button>
+      </div>
+      <table id="selftest-out"></table>
+    </div>
+  </section>
+</main>
+
+<!-- Layar awal & dukungan kreator (YouTube + Saweria) -->
+<div id="welcome-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wl-title">
+  <div class="modal-card">
+    <div class="wl-head">
+      <img src="assets/logo-mark.svg" alt="Klipku" width="56" height="56" class="wl-logo">
+      <h2 id="wl-title">Selamat datang di Klipku</h2>
+      <p class="wl-desc" id="wl-desc">
+        Aplikasi ini <b>100% gratis</b> untuk publik. Sebelum mulai bikin klip, yuk dukung pengembangannya dengan subscribe YouTube atau traktir seikhlasnya lewat Saweria.
+      </p>
+    </div>
+
+    <div class="sup-grid">
+      <button type="button" class="sup-card sup-yt" id="wl-yt">
+        <span class="sup-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2C2 9 2 12 2 12s0 3 .4 4.8a2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2c.4-1.8.4-4.8.4-4.8s0-3-.4-4.8ZM10 15.2V8.8l5.4 3.2-5.4 3.2Z"/></svg>
+        </span>
+        <span class="sup-body">
+          <b>Subscribe YouTube</b>
+          <small id="wl-yt-handle">@misterisia</small>
+        </span>
+        <span class="sup-pill" id="wl-yt-pill">Buka ↗</span>
+      </button>
+
+      <button type="button" class="sup-card sup-saweria" id="wl-saweria">
+        <span class="sup-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.6-9.2-8.9C1.2 8.6 3.5 5 7.2 5c2 0 3.6 1.1 4.8 2.7C13.2 6.1 14.8 5 16.8 5c3.7 0 6 3.6 4.4 7.1C19.2 16.4 12 21 12 21Z"/></svg>
+        </span>
+        <span class="sup-body">
+          <b>Gift via Saweria</b>
+          <small>Seikhlasnya, bantu update fitur</small>
+        </span>
+        <span class="sup-pill" id="wl-saweria-pill">Buka ↗</span>
+      </button>
+    </div>
+
+    <div class="wl-foot">
+      <button type="button" class="primary wl-enter" id="wl-enter" disabled>Klik YouTube atau Saweria dulu</button>
+      <button type="button" class="wl-skip" id="wl-skip" disabled>Sudah subscribe? Lanjut dalam 5d…</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

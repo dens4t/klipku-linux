@@ -1,0 +1,74 @@
+name: build-linux
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Dependensi sistem
+        run: |
+          sudo apt update
+          sudo apt install -y python3 python3-venv python3-pip ffmpeg curl unzip
+
+      - name: Cache download engine
+        uses: actions/cache@v4
+        with:
+          path: .download
+          key: engine-linux-${{ hashFiles('scripts/fetch-engine.sh', 'backend/requirements.txt') }}
+
+      - name: Siapkan engine (venv, ffmpeg, deno, model)
+        run: ./scripts/fetch-engine.sh
+
+      - name: Tes backend dengan python venv
+        run: |
+          export KLIPKU_ENGINE="$PWD/engine"
+          export KLIPKU_OUTPUT="$PWD/selftest-out"
+          ./engine/venv/bin/python -c "import sys; sys.argv=['x']; sys.path.insert(0, 'backend'); import server; from fastapi.testclient import TestClient; c=TestClient(server.app); r=c.post('/selftest').json(); [print(('OK  ' if x['ok'] else 'FAIL'), x['test'], '|', x['detail']) for x in r['results']]; sys.exit(0 if r['ok'] else 1)"
+
+      - name: Install npm
+        run: npm ci
+
+      - name: Build AppImage
+        run: npm run dist:linux
+
+      - name: Checksum
+        run: |
+          (cd dist && sha256sum *.AppImage > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Klipku-linux
+          path: |
+            dist/*.AppImage
+            dist/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish GitHub Release (tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ github.ref_name }}"
+          appimage=$(ls dist/*.AppImage | head -n 1)
+          sum="dist/SHA256SUMS.txt"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$appimage" "$sum" --clobber
+          else
+            gh release create "$tag" "$appimage" "$sum" --title "Klipku $tag" --generate-notes
+          fi
