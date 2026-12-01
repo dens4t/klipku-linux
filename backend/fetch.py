@@ -41,6 +41,11 @@ def download(url: str, work: Path, resolution: str, job, emit) -> dict:
         "socket_timeout": 30,
         "retries": 3,
         "overwrites": True,
+        # Linux: proxy egress di VM ini memakai CA sendiri (SSL gagal tanpa ini),
+        # dan YouTube memblokir client web tanpa login ("Sign in to confirm
+        # you're not a bot") — client Android lolos tanpa cookies.
+        "nocheckcertificate": True,
+        "extractor_args": {"youtube": {"player_client": ["android"]}},
     }
     cookies = work.parent.parent / "cookies.txt"
     if cookies.exists():
