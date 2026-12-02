@@ -1,6 +1,10 @@
 fastapi==0.115.6
 uvicorn==0.34.0
 yt-dlp
+# curl-cffi: impersonasi TLS browser (Chrome) untuk yt-dlp — YouTube
+# memakai TLS fingerprinting untuk bot-check; tanpa ini request dari
+# server (mis. GitHub Actions) mudah dikenali sebagai bot.
+curl-cffi
 opencv-python-headless==4.10.0.84
 numpy<2.2
 keyring==25.5.0
