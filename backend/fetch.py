@@ -14,6 +14,8 @@ def safe_name(text: str, limit=60) -> str:
 
 
 def download(url: str, work: Path, resolution: str, job, emit) -> dict:
+    import os
+
     import yt_dlp
 
     max_h = RES_HEIGHT.get(resolution, 1080)
@@ -28,39 +30,67 @@ def download(url: str, work: Path, resolution: str, job, emit) -> dict:
                 emit("progress", stage="fetch", pct=round(got * 100 / total, 1),
                      detail=f"Mengunduh video · {got / 1e6:.0f} dari {total / 1e6:.0f} MB")
 
-    opts = {
-        "format": f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b",
-        "merge_output_format": "mp4",
-        "outtmpl": str(work / "source.%(ext)s"),
-        "ffmpeg_location": str(BIN),
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "noprogress": True,
-        "progress_hooks": [hook],
-        "socket_timeout": 30,
-        "retries": 3,
-        "overwrites": True,
-        # Linux: proxy egress di VM ini memakai CA sendiri (SSL gagal tanpa ini),
-        # dan YouTube memblokir client web tanpa login ("Sign in to confirm
-        # you're not a bot") — client Android lolos tanpa cookies.
-        "nocheckcertificate": True,
-        "extractor_args": {"youtube": {"player_client": ["android"]}},
-    }
-    cookies = work.parent.parent / "cookies.txt"
-    if cookies.exists():
-        opts["cookiefile"] = str(cookies)
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
-    except Cancelled:
-        raise
-    except Exception as e:  # noqa: BLE001
-        if job.cancelled.is_set():  # yt-dlp membungkus exception dari hook
-            raise Cancelled() from None
-        msg = str(e).replace("\x1b[0;31mERROR:\x1b[0m ", "").strip()
-        raise RuntimeError(f"Download gagal: {msg[-400:]}") from None
+    # Cookies YouTube (opsional, paling ampuh lawan bot-check):
+    # file cookies.txt di work dir, atau path di env YOUTUBE_COOKIES_FILE.
+    cookiefile = None
+    for cand in (os.environ.get("YOUTUBE_COOKIES_FILE"),
+                 work / "cookies.txt",
+                 work.parent.parent / "cookies.txt"):
+        if cand and Path(cand).exists():
+            cookiefile = str(cand)
+            break
+
+    # YouTube memblokir IP datacenter GitHub Actions ("Sign in to confirm
+    # you're not a bot") — klien android yang lolos dari VM biasa tidak
+    # lolos dari runner. Coba beberapa player client berurutan; tiap klien
+    # punya format yang cocok dengannya (ios hanya menyediakan format
+    # gabungan). Kalau semua gagal, lempar error terakhir.
+    fmt_separate = f"bv*[height<={max_h}]+ba/b[height<={max_h}]/bv*+ba/b"
+    clients = [
+        ("android", fmt_separate),
+        ("ios", "b/best"),
+        ("tv", fmt_separate),
+        ("web", fmt_separate),
+    ]
+    info = None
+    path = None
+    last_err = None
+    for client, fmt in clients:
+        opts = {
+            "format": fmt,
+            "merge_output_format": "mp4",
+            "outtmpl": str(work / "source.%(ext)s"),
+            "ffmpeg_location": str(BIN),
+            "noplaylist": True,
+            "quiet": True,
+            "no_warnings": True,
+            "noprogress": True,
+            "progress_hooks": [hook],
+            "socket_timeout": 30,
+            "retries": 3,
+            "overwrites": True,
+            # Linux: proxy egress di VM ini memakai CA sendiri (SSL gagal
+            # tanpa ini).
+            "nocheckcertificate": True,
+            "extractor_args": {"youtube": {"player_client": [client]}},
+        }
+        if cookiefile:
+            opts["cookiefile"] = cookiefile
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
+            break
+        except Cancelled:
+            raise
+        except Exception as e:  # noqa: BLE001
+            if job.cancelled.is_set():  # yt-dlp membungkus exception dari hook
+                raise Cancelled() from None
+            last_err = str(e).replace("\x1b[0;31mERROR:\x1b[0m ", "").strip()
+            emit("progress", stage="fetch", pct=0,
+                 detail=f"Klien {client} ditolak YouTube, coba klien berikutnya…")
+    if info is None:
+        raise RuntimeError(f"Download gagal: {(last_err or 'semua klien ditolak')[-400:]}") from None
     if not path.exists():
         cands = sorted(work.glob("source.*"), key=lambda p: p.stat().st_size, reverse=True)
         if not cands:
